@@ -1,0 +1,5 @@
+const C="nations26-450c8f9171",F=["./","./anton-latin-400-normal.d0fa07ff63.woff2","./barlow-condensed-latin-700-italic.3e91132781.woff2","./cover.fb2a28a45e.webp","./game.0da0e3e193.js","./hair_afro01.628dea96c5.webp","./hair_short01.7d6d06b8df.webp","./hair_short02.31f5cde29b.webp","./hair_short04.04bb2cacd8.webp","./icon-192.png","./index.html","./manifest.webmanifest","./orbitron-latin-900-normal.ce87e6a1b1.woff2","./players.04af818b0d.bin","./skin_dark.d21359216d.webp","./skin_light.23ee43cb6d.webp"];
+self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
+self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith("nations26-")&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
+self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET"||new URL(r.url).origin!==location.origin)return;
+e.respondWith(r.mode==="navigate"?fetch(r).catch(()=>caches.match("./")):caches.match(r).then(m=>m||fetch(r)));});
