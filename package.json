@@ -1,11 +1,11 @@
 {
   "name": "nations26",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "node build.cjs",
-    "test": "node --test controls.test.mjs ball.test.mjs gameplay.test.mjs anim.test.mjs physics.test.mjs rules.test.mjs tactics.test.mjs gamepad.test.mjs joy.test.mjs && node sim.mjs"
+    "test": "node --test controls.test.mjs ball.test.mjs gameplay.test.mjs anim.test.mjs physics.test.mjs rules.test.mjs tactics.test.mjs gamepad.test.mjs joy.test.mjs pace.test.mjs && node sim.mjs"
   },
   "dependencies": {
     "@fontsource/anton": "5.3.1",

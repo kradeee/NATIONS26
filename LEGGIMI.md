@@ -1,6 +1,6 @@
 # Nations 26
 
-Versione 0.11 per giocatore singolo contro il computer. Tutti gli elementi grafici e sonori, il motore 3D e i caratteri necessari alla partita sono inclusi nel file HTML.
+Versione 0.11.1 per giocatore singolo contro il computer. Tutti gli elementi grafici e sonori, il motore 3D e i caratteri necessari alla partita sono inclusi nel file HTML.
 
 ## Giocare
 
@@ -11,6 +11,10 @@ In alto scegli tra **Nazionali** e **Club**. In **Gioca ora** la squadra a sinis
 In **Torneo** scegli l'avversaria della semifinale. Il gioco simula l'altro incontro. Il pareggio non è ammesso: scegli tu come si decide.
 
 In **Formazioni** scegli il modulo e la mentalità. Tocca due giocatori per scambiarli. Puoi mettere un portiere solo al posto di un altro portiere. Il modulo sposta i giocatori secondo l'ordine in formazione, quindi verifica i ruoli dopo ogni modifica. Il browser memorizza le scelte prepartita se l'archiviazione locale è disponibile. Durante l'incontro entra in pausa per fare fino a cinque cambi. Le modifiche fatte in partita valgono solo fino al fischio finale.
+
+## Novità della versione 0.11.1
+
+Il gioco è più leggero. Il cielo e la città vengono calcolati solo dove si vedono. Bagliore delle luci e correzione completa dei colori sono ora riservati a Ultra, i fili d'erba su Alta sono meno. Se i fotogrammi arrivano in ritardo, il gioco riduce da solo la risoluzione della scena, un passo alla volta, senza toccare menu e scritte.
 
 ## Novità della versione 0.11
 
@@ -24,7 +28,7 @@ In **Formazioni** scegli il modulo e la mentalità. Tocca due giocatori per scam
 
 **Fuori dallo stadio.** Piazza, parcheggi, viali con traffico, giardini, isolati, grattacieli, tifosi in arrivo e colline all'orizzonte, o le Alpi dietro San Siro. L'Arena Europa ha una facciata con lame di metallo, illuminate di notte. Si vede nella presentazione e nella ripresa finale, che esce dal tetto. La città è inventata.
 
-**Grafica.** Cielo con nuvole in movimento, stelle e luna, fili d'erba veri nelle inquadrature basse, bagliore delle luci e correzione dei colori. Con Grafica su Fluida erba, bagliore e correzione sono spenti.
+**Grafica.** Cielo con nuvole in movimento, stelle e luna, fili d'erba veri nelle inquadrature basse, bagliore delle luci e correzione dei colori. L'erba si vede con Grafica su Alta o Ultra, bagliore e correzione solo su Ultra.
 
 **Versione web.** La cartella docs contiene lo stesso gioco come sito, vedi Pubblicare su GitHub Pages.
 
@@ -221,7 +225,7 @@ La compilazione produce Nations26.html e la cartella docs con la versione web. L
 - match.js gestisce simulazione, IA, regole, riprese di gioco, replay e rigori.
 - looks.js descrive l'aspetto e il fisico di ogni giocatore.
 - joy.js contiene esultanze e reazioni. joy.test.mjs le verifica insieme ai rilanci del portiere e alla tenuta del pallone.
-- outside.js costruisce cielo, città, traffico e facciata. lawn.js disegna i fili d'erba, finish.js il bagliore e i colori.
+- outside.js costruisce cielo, città, traffico e facciata. lawn.js disegna i fili d'erba, finish.js il bagliore e i colori. pace.js adatta la risoluzione alla velocità del computer.
 - arena.js costruisce tribune, pubblico, bandiere, panchine e maxischermi.
 - physics.test.mjs verifica scatto, contrasti, falli, espulsioni, punizioni, colpi di testa e carnagioni.
 - stadium.js costruisce il mondo 3D, anima i modelli e gestisce le telecamere.

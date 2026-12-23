@@ -1,5 +1,5 @@
 // The last pass on the picture: bright things bloom, colours get some depth,
-// the corners fall off slightly. One extra draw, skipped on "Fluida".
+// the corners fall off slightly. One extra draw, only on "Ultra".
 import * as T from "three";
 export function finish(renderer, light) {
   const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), scene = new T.Scene(), size = new T.Vector2();

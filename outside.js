@@ -64,7 +64,8 @@ if(h>.015){ vec2 q=d.xz/(h+.12)*1.15+uTime*vec2(.0035,.0012); float n=ofbm(q+ofb
   vec3 lit=mix(vec3(1.02),vec3(.66,.72,.8),smoothstep(.4,.75,up)); lit=mix(lit,mix(vec3(1.1,.62,.42),vec3(.42,.26,.38),smoothstep(.4,.72,up)),step(.01,uNight)); lit=mix(lit,vec3(.045,.055,.09),step(.9,uNight));
   k=mix(k,lit,a*.86); }
 diffuseColor.rgb=k;`));
-  sky.renderOrder = -10;
+  // Drawn last: only the pixels nothing else covers are worth computing.
+  sky.renderOrder = 9;
   scene.add(sky);
   // The ground: plaza, car parks, lawns, avenue, blocks.
   const land = add(new T.CircleGeometry(960, 64).rotateX(-pi / 2), shaded({ color: tone }, ["", WORLD], `
@@ -272,12 +273,13 @@ if(top) diffuseColor.rgb=wall*(.8+.3*on2(vAt.xz)); else { vec3 near=mix(wall,pan
   hills.setIndex(hi);
   add(hills, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: false }));
   if (!milano) shell(add, shaded, PLACED, WORLD, tone, o, shade);
+  for (const m of all.children) if (!m.material.transparent) m.renderOrder = m === land ? 8 : 7;
   let last = -1;
   // Traffic and people cost nothing while the camera is inside the ground.
   return (t, out, eye) => {
     sky.position.set(...eye);
-    // From the stands only roofs and hills can be seen.
-    for (const m of [leaves, trunks, cars, folk, poles]) m.visible = out;
+    // Stands and roof hide the city from every camera inside the ground.
+    all.visible = out;
     uniforms.uTime.value = t;
     if (!out && last >= 0) return;
     last = t;

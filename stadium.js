@@ -7,6 +7,7 @@ import { arena } from "./arena.js";
 import { outside } from "./outside.js";
 import { finish } from "./finish.js";
 import { blades } from "./lawn.js";
+import { pace } from "./pace.js";
 import { bowl, ground, open, times, use } from "./grounds.js";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -708,6 +709,8 @@ export function createView(canvasEl, { stadium = 0, time = 0 } = {}) {
   target.rotation.y = pi / 2;
   scene.add(dots, target);
   const spot = new T.Matrix4();
+  const speed = pace();
+  let level = -1, clock = 0;
   let size = "",
     center = vec(),
     prev = "",
@@ -715,14 +718,21 @@ export function createView(canvasEl, { stadium = 0, time = 0 } = {}) {
     hold = null,
     lastLook = [0, 0, 0];
   const resize = (q) => {
-    let k = [innerWidth, innerHeight, q].join();
+    if (level !== q) speed.reset();
+    level = q;
+    let k = [innerWidth, innerHeight, q, speed.scale].join();
     if (size == k) return;
     size = k;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, [0.75, 1.25, 2][q]));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, [0.75, 1.25, 2][q]) * speed.scale);
     renderer.setSize(innerWidth, innerHeight, false);
+    // The full pass is for Ultra; here the browser adds the contrast for free.
+    canvasEl.style.filter = q === 1 ? "contrast(1.05) saturate(1.07)" : "";
     camera.aspect = innerWidth / innerHeight;
   };
   function render(g, dt, opts) {
+    const now = performance.now();
+    speed.add(now - clock);
+    clock = now;
     resize(opts.quality);
     let { people, orb, selected, mode, time: t, elapsed: e } = g;
     let shot = mode === "intro",
@@ -910,7 +920,7 @@ export function createView(canvasEl, { stadium = 0, time = 0 } = {}) {
     const out = (shot && e < 2.5) || eye[1] > 32;
     camera.near = out ? 2 : 0.06;
     stands(g, t, dt, opts.quality, out, eye);
-    stands.leaves(camera, look, t, opts.quality > 0 && eye[1] < 3.4 && !macro);
+    stands.leaves(camera, look, t, eye[1] < 3.4 && !macro ? opts.quality : 0);
     camera.updateProjectionMatrix();
     camera.lookAt(...look);
     const range = Math.hypot(eye[0] - look[0], eye[1] - look[1], eye[2] - look[2]);
@@ -935,7 +945,7 @@ export function createView(canvasEl, { stadium = 0, time = 0 } = {}) {
         ball.position.set(mid[0] + fx * (a + 0.13 * w), Math.max(0.12, mid[1] + 0.03 * w), mid[2] + fz * (a + 0.13 * w));
       }
     }
-    paint(scene, camera, opts.quality > 0);
+    paint(scene, camera, opts.quality > 1);
     prev = mode;
   }
   // Where the mouse points: on the grass, or on the goal line for set pieces.

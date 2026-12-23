@@ -29,8 +29,9 @@ float lit=mix(1.13,.30,smoothstep(1.,10.,out1))*(.76+.42*pools)*(1.-.3*smoothste
   o.frustumCulled = false;
   scene.add(o);
   return (camera, look, t, on) => {
-    o.visible = on;
+    o.visible = on > 0;
     if (!on) return;
+    g.instanceCount = on > 1 ? n : 17000;
     // In front of the lens, where they are seen.
     const dx = look[0] - camera.position.x, dz = look[2] - camera.position.z, l = Math.hypot(dx, dz) || 1;
     u.uEye.value.set(camera.position.x + (dx / l) * 4.4, camera.position.z + (dz / l) * 4.4);
