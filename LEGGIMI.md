@@ -1,6 +1,6 @@
 # Nations 26
 
-Versione 0.11.1 per giocatore singolo contro il computer. Tutti gli elementi grafici e sonori, il motore 3D e i caratteri necessari alla partita sono inclusi nel file HTML.
+Versione 0.11.2 per giocatore singolo contro il computer. Tutti gli elementi grafici e sonori, il motore 3D e i caratteri necessari alla partita sono inclusi nel file HTML.
 
 ## Giocare
 
@@ -11,6 +11,12 @@ In alto scegli tra **Nazionali** e **Club**. In **Gioca ora** la squadra a sinis
 In **Torneo** scegli l'avversaria della semifinale. Il gioco simula l'altro incontro. Il pareggio non è ammesso: scegli tu come si decide.
 
 In **Formazioni** scegli il modulo e la mentalità. Tocca due giocatori per scambiarli. Puoi mettere un portiere solo al posto di un altro portiere. Il modulo sposta i giocatori secondo l'ordine in formazione, quindi verifica i ruoli dopo ogni modifica. Il browser memorizza le scelte prepartita se l'archiviazione locale è disponibile. Durante l'incontro entra in pausa per fare fino a cinque cambi. Le modifiche fatte in partita valgono solo fino al fischio finale.
+
+## Novità della versione 0.11.2
+
+**Linea difensiva.** I centrali non arretrano più fino ai pali quando il pallone è sulla trequarti: tengono il limite dell'area e scendono solo se il pallone si avvicina. Chi viene superato rientra di corsa. Vale per entrambe le squadre.
+
+**Attacco della CPU.** Contro una difesa più alta il computer prova il tiro dal limite se ha la visuale libera e lancia i compagni che scattano alle spalle dei difensori.
 
 ## Novità della versione 0.11.1
 

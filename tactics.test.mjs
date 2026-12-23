@@ -138,3 +138,33 @@ test("a back-pass has to be played with the feet", () => {
   assert.equal(g.owner, k);
   assert.equal(g.held, null);
 });
+
+test("centre backs hold the edge of the area, not the goal posts", () => {
+  // Rivals carry the ball forward and nobody tackles: where do they stand?
+  let near = 0, seen = 0, sum = 0;
+  for (let n = 0; n < 14; n++) {
+    const g = make(), p = g.teams[0][5 + (n % 3)], shape = g.sides[1].shape;
+    for (const a of g.all) if (a.idx) {
+      const [x, z] = g.sides[a.team].shape[a.idx], s = g.dir[a.team];
+      Object.assign(a, { x: s * (x + 6), z: z * s });
+    }
+    Object.assign(p, { x: -4, z: ((n % 5) - 2) * 8 });
+    Object.assign(g.orb, { x: -3.6, z: p.z, vx: 0, vz: 0 });
+    g.possess(p);
+    g.selected = p;
+    const back = g.teams[1].filter((a) => a.idx && shape[a.idx][2] === 1).sort((a, b) => Math.abs(shape[a.idx][1]) - Math.abs(shape[b.idx][1])).slice(0, 2);
+    for (let f = 0; f < 700 && g.owner === p && g.mode === "play" && p.x < 32; f++) {
+      for (const a of g.teams[1]) a.cool = 0.5;
+      g.tick(1 / 60, { x: 0.7, z: 0 });
+      if (p.x < 24) continue;
+      for (const a of back) if (!g.chasers[1].includes(a)) {
+        seen++;
+        sum += 52.5 - a.x;
+        near += 52.5 - a.x < 9;
+      }
+    }
+  }
+  assert.ok(seen > 200, "osservazioni: " + seen);
+  assert.ok(sum / seen > 14, "distanza media dalla porta: " + (sum / seen).toFixed(1));
+  assert.ok(near / seen < 0.05, "sotto porta: " + (near / seen).toFixed(2));
+});

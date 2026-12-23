@@ -117,6 +117,13 @@ const nearest = (list, o, exc) =>
     null,
   );
 // Distance from p to the segment a-b.
+// Where the back line stands for a ball at x, both seen from its own goal at
+// -52.5: it holds the edge of the area until the ball gets close to it.
+const LINE = [[-52, -46], [-42, -43.5], [-34, -39], [-25, -35.5], [-12, -30], [5, -23], [30, -12], [52, -6]];
+export const backLine = (x) => {
+  const i = max(1, LINE.findIndex(([b]) => x <= b)), [a, u] = LINE[i - 1], [b, v] = LINE[i];
+  return u + (v - u) * clamp((x - a) / (b - a), 0, 1);
+};
 const offLine = (p, a, b) => {
   const u = b.x - a.x, v = b.z - a.z, t = clamp(((p.x - a.x) * u + (p.z - a.z) * v) / (u * u + v * v || 1), 0, 1);
   return hypot(a.x + u * t - p.x, a.z + v * t - p.z);
@@ -1531,6 +1538,24 @@ export class Match {
         this.shoot(p, { z: r() > 0.5 ? 1 : -1 }, 0.4 + r() * 0.24);
         return;
       }
+      if (p.idx && !this.kind && this.hold > (this.recovery ? 0.91 : 0.5)) {
+        // A line that stays high leaves two ways through: a shot from the edge
+        // of the area and the ball into the space behind it.
+        if (d < 27 && abs(p.z) < 15 && r() < dt * [1, 1.7, 2.4][level]) {
+          const clear = !this.teams[1 - k].some((c) => c.idx && !c.off && s * (c.x - p.x) > 0.4 && offLine(c, p, { x: s * 52.5, z: 0 }) < 0.8);
+          if (clear) return this.shoot(p, { z: r() > 0.5 ? 1 : -1 }, 0.52 + r() * 0.24);
+        }
+        const mates = this.teams[k].filter((a) => a.idx && !a.off && a !== p && s * (a.x - p.x) > 3 && dist(a, p) < 30);
+        const away = mates.find((a) => a.runUntil > this.time && s * a.vx > 4);
+        if (away && r() < dt * [2, 3.5, 5][level]) {
+          const g = dist(away, p);
+          return this.pass(p, { x: (away.x - p.x) / g, z: (away.z - p.z) / g }, true, true);
+        }
+        if (!away && d > 20 && d < 52 && r() < dt * [0.6, 1.1, 1.6][level]) {
+          const a = mates.filter((a) => this.sides[k].shape[a.idx][2] >= 1.5 && s * a.x < 42).sort((a, c) => s * (c.x - a.x))[0];
+          if (a) a.runUntil = this.time + 2.4;
+        }
+      }
       if (
         this.hold > (this.recovery ? 0.84 : 0.55) &&
         (this.kind === "Calcio d’angolo" ||
@@ -1604,7 +1629,11 @@ export class Match {
       let progress = b.x * s,
         mind = (this.sides[k].mind - 1) * 5;
       dx = x + progress * 0.62 + (owns ? 7 : -6) + mind;
-      if (!owns && line === 1) dx = min(dx, max(-46, progress - 4));
+      if (!owns && line === 1) {
+        // Full backs a touch higher; anybody the ball has passed runs back.
+        dx = min(backLine(progress) + (x + 28) * 0.45 + mind * 0.5, max(-46, progress - 4));
+        if (p.x * s - dx > 3) speed = min(p.top, speed + 1.4);
+      }
       dz =
         z * (owns ? 1 : 0.79) +
         b.z * s * 0.32 +
