@@ -168,3 +168,55 @@ test("centre backs hold the edge of the area, not the goal posts", () => {
   assert.ok(sum / seen > 14, "distanza media dalla porta: " + (sum / seen).toFixed(1));
   assert.ok(near / seen < 0.05, "sotto porta: " + (near / seen).toFixed(2));
 });
+
+// The ball ends up in the keeper's hands after an attack: everybody is close.
+function caught(team, wait = 150) {
+  const g = make(), k = g.teams[team][0], s = g.dir[team];
+  for (const a of g.all) if (a.idx) Object.assign(a, { x: s * (-46 + (a.idx % 5) * 3), z: (a.idx - 5) * 3 + a.team, cool: 0 });
+  Object.assign(k, { x: -47 * s, z: 0 });
+  Object.assign(g.orb, { x: -46.6 * s, z: 0 });
+  g.claim(k);
+  if (team) k.wait = 9;
+  for (let i = 0; i < wait; i++) g.tick(1 / 60, rest);
+  assert.equal(g.held, k);
+  return { g, k, s };
+}
+
+test("with the ball in the keeper's hands rivals drop off and his side opens up", () => {
+  for (const team of [0, 1]) {
+    const { g, s } = caught(team, 260), mine = g.teams[team].filter((a) => a.idx), theirs = g.teams[1 - team].filter((a) => a.idx);
+    for (const a of theirs) assert.ok(s * a.x > -36, `squadra ${team}: avversario in area, x ${(s * a.x).toFixed(1)}`);
+    for (const a of mine) assert.ok(s * a.x > -40, `squadra ${team}: compagno accanto al portiere, x ${(s * a.x).toFixed(1)}`);
+    const back = mine.filter((a) => g.sides[team].shape[a.idx][2] === 1).map((a) => a.z);
+    assert.ok(Math.max(...back) - Math.min(...back) > 34, "difesa larga");
+    const free = mine.filter((a) => Math.min(...theirs.map((o) => Math.hypot(o.x - a.x, o.z - a.z))) > 6);
+    assert.ok(free.length >= 3, "compagni liberi: " + free.length);
+  }
+});
+
+test("the keeper's long ball goes where and as far as it is asked", () => {
+  const land = (charge, z, feet) => {
+    const { g, k } = caught(0, 200);
+    if (feet) {
+      g.possess(k);
+      Object.assign(g.orb, { x: k.x + 0.4, z: k.z, y: 0.11 });
+    }
+    const x0 = k.x, shots = g.stats[0].shots;
+    g.charge = charge;
+    g.control("shoot", { x: z ? 0.8 : 1, z });
+    let y = 0;
+    for (let i = 0; i < 300; i++) {
+      g.tick(1 / 60, rest);
+      y = Math.max(y, g.orb.y);
+      if (y > 4 && g.orb.y < 2) break;
+    }
+    assert.ok(y > 4, "alto " + y);
+    assert.equal(g.stats[0].shots, shots, "non è un tiro");
+    return { d: g.orb.x - x0, z: g.orb.z };
+  };
+  const short = land(0.35, 0), long = land(1, 0);
+  assert.ok(short.d > 20 && short.d < 45, "corto " + short.d);
+  assert.ok(long.d > 58, "lungo " + long.d);
+  assert.ok(land(0.8, -0.6).z < -10 && land(0.8, 0.6).z > 10);
+  assert.ok(land(0.9, 0, true).d > 45, "anche con i piedi");
+});

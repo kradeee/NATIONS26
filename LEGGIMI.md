@@ -1,6 +1,6 @@
 # Nations 26
 
-Versione 0.11.2 per giocatore singolo contro il computer. Tutti gli elementi grafici e sonori, il motore 3D e i caratteri necessari alla partita sono inclusi nel file HTML.
+Versione 0.11.3 per giocatore singolo contro il computer. Tutti gli elementi grafici e sonori, il motore 3D e i caratteri necessari alla partita sono inclusi nel file HTML.
 
 ## Giocare
 
@@ -11,6 +11,14 @@ In alto scegli tra **Nazionali** e **Club**. In **Gioca ora** la squadra a sinis
 In **Torneo** scegli l'avversaria della semifinale. Il gioco simula l'altro incontro. Il pareggio non è ammesso: scegli tu come si decide.
 
 In **Formazioni** scegli il modulo e la mentalità. Tocca due giocatori per scambiarli. Puoi mettere un portiere solo al posto di un altro portiere. Il modulo sposta i giocatori secondo l'ordine in formazione, quindi verifica i ruoli dopo ogni modifica. Il browser memorizza le scelte prepartita se l'archiviazione locale è disponibile. Durante l'incontro entra in pausa per fare fino a cinque cambi. Le modifiche fatte in partita valgono solo fino al fischio finale.
+
+## Novità della versione 0.11.3
+
+**Menu con il controller.** Il pulsante selezionato ha un bordo bianco ben visibile in tutte le schermate, anche in pausa e a fine partita. Ogni spinta dello stick sposta di un solo passo. All'intervallo e a fine partita la selezione aspetta che lo stick torni al centro, e i pulsanti premuti nel primo istante non contano. Con il mouse il bordo compare passando sopra i pulsanti.
+
+**Ripresa del portiere.** Quando un portiere ha il pallone in mano, o batte il rinvio dal fondo, gli avversari escono dall'area. I suoi compagni si aprono: centrali larghi al limite dell'area, terzini sulle fasce, gli altri più avanti.
+
+**Lanci lunghi del portiere.** Tieni premuto il tasto del tiro per scegliere la forza, con la direzione per scegliere dove: da circa 30 a 75 metri. Un tocco breve lancia al compagno messo meglio. Vale con le mani, con i piedi e sul rinvio dal fondo.
 
 ## Novità della versione 0.11.2
 
@@ -189,7 +197,8 @@ LS e RS sono le levette. In questa versione i tasti del controller non si posson
 | Difesa | Passo laterale veloce | LT + RT |
 | Difesa | Uscita del portiere | Tieni Y |
 | Portiere con palla | Lancio con le mani | A |
-| Portiere con palla | Rinvio lungo | B o X |
+| Portiere con palla | Lancio lungo automatico | X |
+| Portiere con palla | Lancio lungo: forza e direzione | Tieni B + LS |
 | Calci piazzati | Mira | LS o RS |
 | Calci piazzati | Punizione: tiro / passa / lancio | B / A / X |
 | Calci piazzati | Angolo: cross / corto | X / A |

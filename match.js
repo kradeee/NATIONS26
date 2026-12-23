@@ -829,6 +829,56 @@ export class Match {
     p.floor = dived ? 1.45 : 0;
     this.sfx("catch");
   }
+  // The keeper about to put the ball back into play: in his hands or a goal kick.
+  keeping() {
+    if (this.held) return this.held;
+    if (this.kind !== "Rinvio dal fondo") return null;
+    const p = this.mode === "restart" ? this.taker : this.owner;
+    return p && !p.idx ? p : null;
+  }
+  // Shape while a keeper has it. His side opens up: centre backs split at the
+  // edge of the area, full backs wide, the rest further up. Rivals drop off.
+  resting(p, ours) {
+    const [x, z, line] = this.sides[p.team].shape[p.idx], shift = this.orb.z * this.dir[p.team] * 0.12, outer = line === 1 && x > -28;
+    if (ours) {
+      if (line === 1) return [outer ? -21 : -33, clamp((abs(z) < 10 ? Math.sign(z) * 13 : z * 1.4) + shift, -28, 28)];
+      return line === 2 ? [x * 0.5 + 6, z + shift] : [x * 0.8 - 10, z + shift];
+    }
+    const press = (this.sides[p.team].mind - 1) * 3 + (p.team ? this.opts.level * 1.5 : 1.5);
+    return [(line === 1 ? (outer ? -7 : -11) : line === 2 ? 16 + x * 0.05 : 4 + x * 0.3) + press, z * 0.85 + shift];
+  }
+  // A long ball by the keeper: the stick gives the direction, the power the length.
+  longKick(p, move, power) {
+    const s = this.dir[p.team], reach = 30 + 45 * clamp((power - 0.3) / 0.7, 0, 1);
+    let ux = max(0.3, move.x * s), uz = move.z || 0;
+    if (!move.x && !uz) ux = 1;
+    const l = hypot(ux, uz);
+    let X = p.x + ((s * ux) / l) * reach, Z = p.z + (uz / l) * reach;
+    if (move.aim) [X, Z] = [move.aim.x, move.aim.z];
+    X = clamp(X, -47, 47);
+    Z = clamp(Z, -30, 30);
+    const line = max(0, this.teams[1 - p.team].map((a) => s * a.x).sort((a, c) => c - a)[1]);
+    const mates = this.teams[p.team].filter((a) => a.idx && !a.off && !down(a) && s * a.x < line), target = nearest(mates, { x: X, z: Z }), near = dist(target, { x: X, z: Z });
+    // Close enough to a man, the ball drops where he can get to it.
+    if (near < 10) {
+      X += (target.x - X) * 0.6;
+      Z += (target.z - Z) * 0.6;
+    }
+    this.charge = 0;
+    const d = hypot(X - p.x, Z - p.z);
+    if (this.held === p) {
+      if (p.send) return;
+      this.clearance(p, target, X, Z, d, true);
+      p.send.at = { x: X, z: Z };
+      return;
+    }
+    const t = clamp(1.1 + d * 0.026, 1.5, 2.7);
+    this.stats[p.team].passes++;
+    this.release(p, X, Z, (d / t) * (1 + 0.007 * d), 4.905 * t, "pass", target);
+    this.orb.side = this.orb.top = 0;
+    p.act = "shot";
+    p.cool = 0.9;
+  }
   // Where the hands are: at the chest, or stretched out during a dive.
   cradle(p) {
     const b = this.orb, low = clamp(p.floor / 0.5, 0, 1), f = 0.33 * (1 - low * 0.4), k = 1 - low;
@@ -871,7 +921,7 @@ export class Match {
   sending(p, dt) {
     const o = p.send, b = this.orb, t = o.target;
     o.t += dt;
-    o.face = Math.atan2(t.x - p.x, t.z - p.z);
+    o.face = Math.atan2((o.at || t).x - p.x, (o.at || t).z - p.z);
     if (o.kind === "punt") {
       p.windup = o.t > o.T - 0.4 ? o.t - o.T : null;
       const u = o.t / o.T;
@@ -883,8 +933,16 @@ export class Match {
       }
     }
     if (o.t < o.T) return;
+    if (o.at) return this.clearance(p, t, o.at.x, o.at.z, hypot(o.at.x - p.x, o.at.z - p.z), true);
     const s = this.dir[p.team], w = o.long ? 3 : 0.6, X = clamp(t.x + s * w + t.vx * 0.5, -51, 51), Z = clamp(t.z + t.vz * 0.5, -33, 33);
     this.clearance(p, t, X, Z, hypot(X - p.x, Z - p.z), o.long);
+  }
+  // From the restart to open play, keeping a kick that is being loaded.
+  takeOver() {
+    const charge = this.charge;
+    this.possess(this.taker);
+    this.charge = charge;
+    this.state("play");
   }
   possess(p) {
     if (this.held) Object.assign(this.held, { holding: false, send: null, windup: null });
@@ -1070,8 +1128,10 @@ export class Match {
   }
   shoot(p, move, power = 0.46, type = "") {
     // From the hands the shot button is a goal kick.
-    if (this.held === p) return this.pass(p, move, false, false, { lob: true });
+    // A tap looks for the best man, holding the button decides how far.
+    if (this.held === p && power < 0.3) return this.pass(p, move, false, false, { lob: true });
     if (this.owner !== p) return;
+    if (!p.idx && this.dir[p.team] * p.x < 0) return this.longKick(p, move, power < 0.3 ? 0.62 : power);
     let s = this.dir[p.team],
       d = 52.5 - s * p.x;
     const at = move.aim, reach = at ? s * (at.x - p.x) : 0;
@@ -1413,8 +1473,7 @@ export class Match {
     }
     if (this.mode === "restart" && this.last === 0) {
       this.fk = null;
-      this.possess(this.taker);
-      this.state("play");
+      this.takeOver();
     }
     if (this.mode !== "play") return;
     let p = this.selected;
@@ -1514,7 +1573,7 @@ export class Match {
         // Up from the ground, a few steps, then the best option.
         const go = p.send || p.floor > 0 || s * p.x > -39 ? 0 : 2.6;
         this.walk(p, s, -p.z * 0.04, go, dt);
-        if (this.hold > p.floor + (p.wait ||= 1.5 + r() * 1.3)) {
+        if (this.hold > p.floor + (p.wait ||= 2 + r() * 1.2)) {
           p.wait = 0;
           const free = this.teams[k].some((a) => a.idx && !a.off && dist(a, p) < 30 && dist(nearest(this.teams[1 - k], a), a) > 5);
           this.pass(p, { x: s, z: r() - 0.5 }, false, true, { lob: !free || r() < 0.3 });
@@ -1642,12 +1701,18 @@ export class Match {
         const def = this.teams[1 - k].map((a) => s * a.x).sort((a, b) => b - a)[1];
         dx = min(dx, max(def - 0.7, progress - 1));
       }
-      if (owns && line && !this.held) {
+      const gk = this.keeping();
+      if (gk) {
+        [dx, dz] = this.resting(p, gk.team === k);
+        if (owns && line > 1) [dx, dz] = this.support(p, dx, dz);
+        // Nobody strolls back while the keeper waits.
+        if (hypot(dx * s - p.x, dz * s - p.z) > 5) speed = min(p.top, speed + 1.2);
+      } else if (owns && line) {
         [dx, dz] = this.support(p, dx, dz);
         // Into the free space with purpose, back into shape at a jog.
         if (progress > 12 && hypot(dx * s - p.x, dz * s - p.z) > 4) speed = min(p.top, speed + 1.1);
       }
-      const rival = !owns && this.marks?.get(p);
+      const rival = !owns && !gk && this.marks?.get(p);
       if (rival) {
         // Goal side of the man, close enough to reach him with the pass.
         const g = Math.atan2(-s * 52.5 - rival.x, -rival.z), near = clamp((26 - s * rival.x - 52.5 + 26) / 26, 0.35, 0.85) * (k ? [0.55, 0.8, 1][level] : 0.9);
@@ -1764,7 +1829,7 @@ export class Match {
   assign(user, moving) {
     this.mark();
     this.chasers = [0, 1].map((k) => {
-      if (this.owner?.team === k || this.held) return [];
+      if (this.owner?.team === k || this.keeping()) return [];
       const list = this.teams[k].filter((a) => a.idx && a !== user && !a.off && !down(a));
       const b = this.orb, q = this.owner;
       if (!q) {
@@ -2160,10 +2225,12 @@ export class Match {
       return;
     }
     if (this.mode === "restart") {
-      if (this.kind === "Rinvio dal fondo") this.gather(dt, m);
+      if (this.kind === "Rinvio dal fondo") {
+        this.gather(dt, m);
+        if (m.shoot && !this.last) this.charge = min(1, this.charge + dt * 1.35);
+      }
       if (this.elapsed > (this.last ? 0.92 : 1.65)) {
-        this.possess(this.taker);
-        this.state("play");
+        this.takeOver();
       }
       return;
     }
@@ -2215,7 +2282,10 @@ export class Match {
           this.lunging(a);
           if (this.mode !== "play") return;
         }
-        if (a === p) {
+        // With the ball in the rival keeper's hands, nobody stands in his way
+        // unless the user steers him there.
+        if (a === p && a.idx && !m.x && !m.z && !m.press && this.keeping()?.team === 1) this.ai(a, dt, closest);
+        else if (a === p) {
           let { x, z } = m;
           const pressing = m.press && !this.attacking() && p.idx !== 0;
           const receiving = !this.held && !this.owner && this.flight?.target === p;

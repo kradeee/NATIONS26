@@ -65,7 +65,7 @@ opts.bindings = bindings(opts.bindings);
 opts.realm = opts.realm ? 1 : 0;
 for (const [k, list] of [["stadium", grounds], ["time", times], ["rule", RULES]]) if (!list[opts[k]]) opts[k] = 0;
 const joy = new Pad();
-let onPad = false, padId = null, padSpot = "", padWait = 0;
+let onPad = false, padId = null, padSpot = "", padWait = 0, padDir = "", padPage = "", padSince = 0;
 [home, away] = realms[opts.realm].ids;
 navigator.keyboard?.getLayoutMap?.().then(useLayout).catch(() => {});
 let capturing = null,
@@ -251,7 +251,7 @@ function menu() {
   game = null;
   cup = null;
   screen = "menu";
-  document.body.className = "";
+  document.body.className = onPad ? "withpad" : "";
   hud.innerHTML = "";
   iconsTop();
   if (crowd) {
@@ -576,7 +576,7 @@ function start() {
         view = createView($("#world"), { stadium: opts.stadium, time: opts.time });
       }
       game = new Match(home, away, opts, notify, effect, !!cup);
-      document.body.className = "live";
+      document.body.className = onPad ? "live withpad" : "live";
       ui.innerHTML = "";
       screen = "match";
       paused = false;
@@ -775,7 +775,7 @@ function updateHud() {
     : "var(--lime)";
   const attack = g.attacking();
   let padEl = $("#touch"),
-    status = g.held === p ? "keeper" : attack ? "attack" : "defend";
+    status = g.held === p ? "keeper" : g.owner === p && !p.idx ? "feet" : attack ? "attack" : "defend";
   if (padEl.dataset.status !== status) {
     padEl.dataset.status = status;
     const touchNames = attack
@@ -796,8 +796,8 @@ function updateHud() {
         "<div>" +
         key("sprint") +
         " Scatto</div>" +
-        (status === "keeper"
-          ? "<div>" + key("pass") + "Con le mani " + key("shoot") + "Rinvio lungo</div>"
+        (status === "keeper" || status === "feet"
+          ? "<div>" + key("pass") + (status === "feet" ? "Passa " : "Con le mani ") + key("shoot") + "Lancio lungo (tieni: più forza)</div>"
           : attack
           ? "<div>" +
             key("pass") +
@@ -1160,7 +1160,7 @@ function movement(code = "") {
     z: z / d,
     fast: held("sprint"),
     shoot: chargeKey !== null && !!keys[chargeKey] &&
-      (chargeId === game.possessionId || (game.mode === "restart" && !!game.fk)),
+      (chargeId === game.possessionId || (game.mode === "restart" && (!!game.fk || game.kind === "Rinvio dal fondo"))),
     press:
       pressStart !== null &&
       game.time - pressStart >= 0.14 &&
@@ -1425,11 +1425,20 @@ function focusOn(e, follow = true) {
 // Menus: the stick or the D-pad moves to the nearest control that way.
 function padMenu(now) {
   const list = focusables();
+  if (padPage !== screen) {
+    // A new page starts from its main button and waits for the stick to rest:
+    // whoever was running at the whistle must not move the selection.
+    padPage = screen;
+    padSince = now;
+    padSpot = "";
+    padDir = "wait";
+  }
   let at = list.find((e) => nameOf(e) === padSpot);
-  if (screen === "menu") {
-    at = list[focus];
-  } else if (!at) at = $("#ui .primary") || list[0];
+  if (screen === "menu") at = list[focus];
+  else if (!at) at = $("#ui .primary") || list[0];
   if (at && !at.classList.contains("padfocus")) focusOn(at, screen !== "padview");
+  // These two open by themselves: a pass at the whistle is not an answer.
+  if (["half", "end"].includes(screen) && now - padSince < 0.6) return;
   if (joy.down(B)) return back();
   if (joy.down(MENU) && ["pause", "half"].includes(screen)) return back();
   if (joy.down(A) && at) {
@@ -1447,16 +1456,21 @@ function padMenu(now) {
     if (next) focusOn(next);
     return;
   }
-  const [x, y, k] = joy.left, push = k > 0.55;
-  const dx = joy.on[RIGHT] ? 1 : joy.on[LEFT] ? -1 : push && Math.abs(x) > Math.abs(y) ? Math.sign(x) : 0,
-    dy = joy.on[DOWN] ? 1 : joy.on[UP] ? -1 : push && Math.abs(y) >= Math.abs(x) ? Math.sign(y) : 0;
-  if (!dx && !dy) {
-    padWait = 0;
+  // One push is one step along one axis, until the stick comes back.
+  const [x, y, k] = joy.left, ax = Math.abs(x), ay = Math.abs(y);
+  let dir = joy.on[RIGHT] ? "right" : joy.on[LEFT] ? "left" : joy.on[DOWN] ? "down" : joy.on[UP] ? "up" : "";
+  if (!dir && k > (padDir ? 0.3 : 0.5)) {
+    dir = ax > ay ? (x > 0 ? "right" : "left") : y > 0 ? "down" : "up";
+    if (padDir && dir !== padDir && Math.max(ax, ay) < 1.7 * Math.min(ax, ay)) dir = padDir;
+  }
+  if (!dir) {
+    padDir = "";
     return;
   }
-  if (now < padWait) return;
-  // The first step is immediate, then it repeats while held.
-  padWait = now + (padWait ? 0.13 : 0.36);
+  if (padDir === "wait" || (dir === padDir && now < padWait)) return;
+  padWait = now + (dir === padDir ? 0.15 : 0.4);
+  padDir = dir;
+  const dx = dir === "right" ? 1 : dir === "left" ? -1 : 0, dy = dir === "down" ? 1 : dir === "up" ? -1 : 0;
   if (screen === "menu") {
     if (dy) choose(focus + dy);
     focusOn(focusables()[focus]);
@@ -1464,7 +1478,12 @@ function padMenu(now) {
   }
   if (!at) return;
   if (dx && at.tagName === "SELECT") return cycle(at, dx);
-  const [px, py] = spotOf(at);
+  const [px, py] = spotOf(at), box = at.getBoundingClientRect();
+  if (dx) {
+    // Left and right stay on the row and go round it.
+    const row = list.filter((e) => Math.abs(spotOf(e)[1] - py) < box.height * 0.6).sort((a, c) => spotOf(a)[0] - spotOf(c)[0]);
+    if (row.length > 1) return focusOn(row[(row.indexOf(at) + dx + row.length) % row.length]);
+  }
   let best = null, low = 1e9;
   for (const e of list) {
     if (e === at) continue;
@@ -1473,13 +1492,15 @@ function padMenu(now) {
     const cost = along + off * (dx ? 2.4 : 0.55);
     if (cost < low) [best, low] = [e, cost];
   }
-  if (best) focusOn(best);
-  else if (dy && scroller) scroller.scrollTop += dy * 90;
-}
-function cycle(el, step) {
-  const n = el.options.length;
-  el.selectedIndex = (el.selectedIndex + step + n) % n;
-  el.dispatchEvent(new Event("change", { bubbles: true }));
+  if (best) return focusOn(best);
+  if (!dy) return;
+  // Nothing that way: scroll what is left of the page, then go round.
+  if (scroller) {
+    const from = scroller.scrollTop;
+    scroller.scrollTop += dy * 90;
+    if (scroller.scrollTop !== from) return;
+  }
+  focusOn(list[(list.indexOf(at) + dy + list.length) % list.length]);
 }
 // Returns the movement for this frame when the controller is in charge.
 function pollPad(now) {

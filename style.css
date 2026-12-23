@@ -871,12 +871,27 @@ nav .chosen {
 .gone {
   display: none;
 }
-.withpad .padfocus {
-  outline: 3px solid var(--lime);
-  outline-offset: 3px;
+/* White on a dark ring, so it shows on lime buttons as well as on the pitch. */
+.withpad .padfocus,
+.withpad .padfocus:focus-visible {
+  position: relative;
+  z-index: 2;
+  outline: 4px solid white;
+  outline-offset: 4px;
+  box-shadow:
+    0 0 0 4px #071429,
+    0 0 26px 10px #c8ff3d88;
+  border-radius: 4px;
+  opacity: 1;
+  scroll-margin: 28px;
 }
-.withpad nav .padfocus {
-  outline: none;
+@media (hover: hover) {
+  body:not(.withpad) .layer button:hover,
+  body:not(.withpad) nav button:hover {
+    outline: 3px solid white;
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
 }
 .withpad #touch {
   display: none;

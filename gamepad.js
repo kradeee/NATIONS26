@@ -10,7 +10,7 @@ export const table = [
     ["Tiro potente", "LB + RB + B"], ["Tiro rasoterra", "B + B"], ["Finta di tiro", "B poi A"], ["Chiama l’inserimento", "LB"], ["Chiama l’appoggio", "RB"]]],
   ["Difesa", [["Cambia giocatore", "LB"], ["Cambia con la direzione", "RS"], ["Contrasto", "B"], ["Contrasto duro", "RB + B"], ["Scivolata", "X"], ["Scivolata dura", "RB + X"], ["Contieni", "Tieni A"],
     ["Contieni col compagno", "Tieni RB"], ["Passo laterale", "LT"], ["Passo laterale veloce", "LT + RT"], ["Uscita del portiere", "Tieni Y"]]],
-  ["Portiere con palla", [["Lancio con le mani", "A"], ["Rinvio lungo", "B o X"]]],
+  ["Portiere con palla", [["Lancio con le mani", "A"], ["Lancio lungo automatico", "X"], ["Lancio lungo: forza e direzione", "Tieni B + LS"]]],
   ["Calci piazzati", [["Mira", "LS o RS"], ["Punizione: tiro / passa / lancio", "B / A / X"], ["Angolo: cross / corto", "X / A"], ["Rimessa corta", "A"], ["Rimessa lunga", "Tieni A o X"],
     ["Rigore: tiro", "LS e B"], ["Rigore: tuffo", "RS"]]],
   ["Partita", [["Pausa", "Menu"], ["Telecamera", "View"], ["Attacco / Difesa / Normale", "→ poi → / ← / ↑"], ["Pressing di squadra", "↑ poi ←"], ["Cambi", "↓ poi ↓"]]],
@@ -122,11 +122,15 @@ export class Pad {
     if (this.charging && (this.charging.id !== g.possessionId || !owner)) this.charging = null;
     if (this.charging) {
       const c = this.charging;
-      if (this.down(A)) {
+      if (this.down(A) && !keeper) {
         // Fake shot.
         this.charging = null;
         g.charge = 0;
         g.control("skill", dir.x || dir.z ? dir : { x: Math.sin(p.rot), z: Math.cos(p.rot) });
+      } else if (!this.on[B] && keeper) {
+        // No second press to wait for: the keeper kicks at once.
+        this.charging = null;
+        g.control("shoot", dir);
       } else if (!this.on[B]) {
         this.charging = null;
         this.waiting = { key: B, at: this.now, wait: 0.13, id: c.id, dir, type: c.type };
@@ -143,7 +147,7 @@ export class Pad {
     } else if (this.down(Y)) {
       const { lb, rb } = this.mods();
       g.control("long", dir, { lob: lb && !rb, driven: lb && rb });
-    } else if (this.down(X) || (keeper && this.down(B))) {
+    } else if (this.down(X)) {
       const { lb, rb } = this.mods(), how = { lob: !(lb && rb), high: lb && !rb, driven: lb && rb };
       // Only out wide is there a low cross to wait for.
       const wide = owner && !keeper && g.dir[0] * p.x > 25 && Math.abs(p.z) > 12;
@@ -200,6 +204,18 @@ export class Pad {
       if (this.down(X) || this.down(B)) g.control("pass", dir, { lob: true });
       else if (this.down(A)) g.control("pass", dir, { short: true });
       return m;
+    }
+    if (g.kind === "Rinvio dal fondo") {
+      // The kick may still be loading when the match goes back into play.
+      if (this.down(B)) this.charging = { id: g.possessionId + 1, type: "" };
+      if (this.charging) {
+        if (this.on[B]) m.shoot = true;
+        else {
+          this.charging = null;
+          g.control("shoot", dir);
+        }
+        return m;
+      }
     }
     if (this.down(A)) g.control("pass", dir);
     else if (this.down(X) || this.down(B)) g.control("pass", dir, { lob: true });

@@ -319,3 +319,31 @@ test("a button still held from a menu does nothing in the match", () => {
   r.step(3);
   assert.equal(r.log.length, 0);
 });
+
+test("the keeper loads a long ball with B, also from a goal kick", () => {
+  const far = (frames) => {
+    const k = rig((g) => {
+      for (const a of g.all) if (a.idx) Object.assign(a, { x: a.team ? 25 : -20 + a.idx * 3, z: a.idx * 5 - 27 });
+      Object.assign(g.teams[0][0], { x: -46, z: 0 });
+      g.claim(g.teams[0][0]);
+    });
+    k.press(B);
+    k.step(frames);
+    assert.ok(k.g.charge > 0.3);
+    k.lift(B);
+    k.step(60);
+    assert.equal(k.g.held, null);
+    return Math.hypot(k.g.orb.vx, k.g.orb.vz);
+  };
+  assert.ok(far(50) > far(18) + 2);
+  for (const wait of [20, 85]) {
+    const k = rig((g) => g.restart(0, -47, 0, "Rinvio dal fondo", g.teams[0][0]));
+    k.step(wait);
+    k.press(B);
+    k.step(40);
+    assert.ok(k.g.charge > 0.5, "carica " + k.g.charge);
+    k.lift(B);
+    k.step(20);
+    assert.ok(k.g.orb.y > 2 && k.g.orb.vx > 10, "parte");
+  }
+});
